@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Parking System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#1d4e9e; --blue-d:#153b78; --ink:#17212f; --muted:#5d6877;
+  --paper:#f6f5f1; --card:#ffffff; --edge:#d9d6cd; --asphalt:#2b323d;
+  --paint:#f2c230; --ok:#2f7d4f; --bad:#b3372d;
+  --head:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--body)}
+header{background:var(--blue);color:#fff;padding:18px 20px}
+.bar{max-width:1060px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.sign{width:46px;height:46px;border:3px solid #fff;border-radius:8px;display:grid;place-items:center;font:700 32px/1 var(--head)}
+h1{font:700 32px/1 var(--head);margin:0;letter-spacing:.5px}
+header p{margin:2px 0 0;opacity:.85;font-size:14px}
+.testbox{margin-left:auto;font-size:14px;display:flex;gap:8px;align-items:center}
+main{max-width:1060px;margin:0 auto;padding:20px}
+h2{font:700 26px/1.1 var(--head);margin:0 0 12px}
+
+/* Parking lot */
+.lot{background:var(--asphalt);border-radius:12px;padding:16px 16px 20px;color:#fff}
+.lot-top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.lot-top h2{margin:0;color:#fff}
+.count{font:600 20px var(--head)}
+.count b{color:var(--paint);font-size:28px}
+.bays{display:grid;grid-template-columns:repeat(10,1fr);gap:0 6px}
+.bay{height:86px;border:2px solid rgba(255,255,255,.75);border-bottom:none;position:relative;display:flex;align-items:center;justify-content:center;padding:4px;min-width:0}
+.bay .n{position:absolute;top:2px;left:5px;font-size:12px;color:rgba(255,255,255,.6)}
+.bay.free{color:rgba(255,255,255,.35);font:600 14px var(--head)}
+.bay.taken{cursor:pointer;background:rgba(242,194,48,.08)}
+.bay.taken:hover,.bay.taken:focus-visible{background:rgba(242,194,48,.2);outline:2px solid var(--paint)}
+.plate{background:#fff;color:var(--ink);border-radius:4px;font:700 13px var(--head);padding:2px 5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.plate span{display:block;font-size:20px;line-height:1.1}
+.hint{margin:10px 0 0;font-size:13px;color:rgba(255,255,255,.65)}
+@media(max-width:760px){.bays{grid-template-columns:repeat(5,1fr)}}
+
+/* Tabs */
+nav{display:flex;gap:4px;margin:22px 0 0;flex-wrap:wrap}
+nav button{font:700 19px var(--head);letter-spacing:.3px;padding:10px 20px;border:2px solid var(--edge);border-bottom:none;background:#ece9e0;color:var(--muted);border-radius:8px 8px 0 0;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--card);color:var(--blue);border-color:var(--blue)}
+.panel{display:none;background:var(--card);border:2px solid var(--blue);border-radius:0 8px 8px 8px;padding:22px}
+.panel.on{display:block}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input,select{width:100%;padding:10px 12px;border:1.5px solid #bdb9ad;border-radius:6px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid rgba(29,78,158,.35);outline-offset:1px;border-color:var(--blue)}
+.btn{margin-top:16px;background:var(--blue);color:#fff;border:none;border-radius:6px;padding:11px 22px;font:700 19px var(--head);letter-spacing:.3px;cursor:pointer}
+.btn:hover{background:var(--blue-d)}
+.btn.alt{background:#fff;color:var(--blue);border:2px solid var(--blue)}
+.btn.sm{margin:0;padding:6px 14px;font-size:16px}
+.msg{margin:14px 0 0;padding:10px 14px;border-radius:6px;font-weight:500;display:none}
+.msg.ok{display:block;background:#e4f2ea;color:#1d5a37}
+.msg.err{display:block;background:#f8e3e0;color:#8c2a22}
+.bill{margin-top:16px;border:2px dashed var(--edge);border-radius:8px;padding:14px 16px;max-width:460px}
+.bill dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0}
+.bill dt{color:var(--muted)} .bill dd{margin:0;font-weight:600;text-align:right}
+.bill .tot dt,.bill .tot dd{font:700 24px var(--head);color:var(--ink);border-top:2px solid var(--ink);padding-top:6px;margin-top:4px}
+.rec{border:1.5px solid var(--edge);border-radius:8px;padding:12px 16px;margin-top:12px;max-width:520px}
+.rec p{margin:2px 0}
+.tag{display:inline-block;font-weight:600;font-size:13px;padding:1px 9px;border-radius:99px}
+.tag.in{background:#fdf1c9;color:#7a5a00} .tag.out{background:#e4f2ea;color:#1d5a37}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
+.stat{border-left:5px solid var(--blue);background:#f1f4fa;padding:10px 14px;border-radius:0 8px 8px 0}
+.stat b{display:block;font:700 34px/1.1 var(--head);color:var(--blue)}
+.stat span{font-size:14px;color:var(--muted)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--edge);white-space:nowrap}
+th{background:#f1f4fa;font-weight:600}
+.empty{color:var(--muted);margin:10px 0}
+.danger{margin-left:auto;background:none;border:none;color:var(--bad);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="sign" aria-hidden="true">P</div>
+    <div><h1>Smart Parking System</h1><p>Park, pay and track vehicles in one place</p></div>
+    <label class="testbox"><input type="checkbox" id="test" style="width:auto"> Test mode (1 hour = 1 minute)</label>
+  </div>
+</header>
+
+<main>
+  <section class="lot" aria-label="Parking lot">
+    <div class="lot-top">
+      <h2>Parking lot</h2>
+      <div class="count"><b id="freeCount">20</b> of <span id="totalCount">20</span> bays free</div>
+    </div>
+    <div class="bays" id="bays"></div>
+    <p class="hint">Select an occupied bay to start taking that vehicle out.</p>
+  </section>
+
+  <nav role="tablist">
+    <button role="tab" data-tab="park" aria-selected="true">Park a vehicle</button>
+    <button role="tab" data-tab="exit" aria-selected="false">Take out vehicle</button>
+    <button role="tab" data-tab="find" aria-selected="false">Find my vehicle</button>
+    <button role="tab" data-tab="admin" aria-selected="false">Admin panel</button>
+  </nav>
+
+  <!-- Park -->
+  <section class="panel on" id="tab-park">
+    <h2>Park a vehicle</h2>
+    <div class="row">
+      <div><label for="pName">Owner name</label><input id="pName" autocomplete="off"></div>
+      <div><label for="pPhone">Phone number</label><input id="pPhone" inputmode="tel" autocomplete="off"></div>
+      <div><label for="pNo">Vehicle number</label><input id="pNo" autocomplete="off"></div>
+      <div><label for="pType">Vehicle type</label>
+        <select id="pType"><option value="Car">Car – Rs 20/hour</option><option value="Bike">Bike – Rs 10/hour</option><option value="Truck">Truck – Rs 50/hour</option></select></div>
+    </div>
+    <button class="btn" id="parkBtn">Park vehicle</button>
+    <p class="msg" id="parkMsg"></p>
+  </section>
+
+  <!-- Exit -->
+  <section class="panel" id="tab-exit">
+    <h2>Take out vehicle</h2>
+    <div style="max-width:340px"><label for="xNo">Vehicle number</label><input id="xNo" autocomplete="off"></div>
+    <button class="btn" id="lookBtn">Calculate fee</button>
+    <p class="msg" id="exitMsg"></p>
+    <div id="billBox" hidden>
+      <div class="bill"><dl id="billList"></dl></div>
+      <div style="max-width:340px;margin-top:14px"><label for="xPaid">Amount paid (Rs)</label><input id="xPaid" type="number" min="0" step="any"></div>
+      <button class="btn" id="payBtn">Confirm payment</button>
+    </div>
+  </section>
+
+  <!-- Find -->
+  <section class="panel" id="tab-find">
+    <h2>Find my vehicle</h2>
+    <div style="max-width:340px"><label for="fNo">Vehicle number</label><input id="fNo" autocomplete="off"></div>
+    <button class="btn" id="findBtn">Search</button>
+    <p class="msg" id="findMsg"></p>
+    <div id="findOut"></div>
+  </section>
+
+  <!-- Admin -->
+  <section class="panel" id="tab-admin">
+    <h2>Admin panel</h2>
+    <div id="login">
+      <div style="max-width:340px"><label for="aPass">Admin password</label><input id="aPass" type="password" autocomplete="off"></div>
+      <button class="btn" id="loginBtn">Log in</button>
+      <p class="msg" id="loginMsg"></p>
+    </div>
+    <div id="adminBody" hidden>
+      <div class="stats">
+        <div class="stat"><b id="sCol">Rs 0</b><span>Collected today</span></div>
+        <div class="stat"><b id="sExit">0</b><span>Vehicles exited today</span></div>
+        <div class="stat"><b id="sPark">0</b><span>Currently parked</span></div>
+        <div class="stat"><b id="sFree">0</b><span>Empty bays</span></div>
+      </div>
+      <div class="tools">
+        <button class="btn sm" id="vParked">Currently parked</button>
+        <button class="btn sm alt" id="vAll">All records</button>
+        <button class="btn sm alt" id="logoutBtn">Log out</button>
+        <button class="danger" id="resetBtn">Delete all records</button>
+      </div>
+      <div class="scroll" id="adminTable"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TOTAL_SLOTS = 20, FREE_LIMIT = 3, ADMIN_PASSWORD = "admin123";
+const RATES = { Car: 20, Bike: 10, Truck: 50 };
+const ICON = { Car: "🚗", Bike: "🏍️", Truck: "🚚" };
+const $ = id => document.getElementById(id);
+
+// ---------- Storage (same fields as the C++ arrays) ----------
+let records = [], testMode = false, pending = null, adminView = "parked", isAdmin = false;
+try {
+  records = JSON.parse(localStorage.getItem("parking_records") || "[]");
+  testMode = localStorage.getItem("parking_test") === "1";
+} catch (e) { records = []; }
+function save() { try { localStorage.setItem("parking_records", JSON.stringify(records)); } catch (e) {} }
+
+// ---------- Helpers ----------
+const secondsPerHour = () => testMode ? 60 : 3600;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const norm = s => s.trim().toUpperCase();
+const parked = () => records.filter(r => r.status === 0);
+const findParked = no => records.find(r => r.status === 0 && r.vehicleNo === no);
+const fmt = ms => new Date(ms).toLocaleString("en-GB", { day:"numeric", month:"numeric", year:"numeric", hour:"2-digit", minute:"2-digit" });
+const isToday = ms => new Date(ms).toDateString() === new Date().toDateString();
+
+function say(id, text, ok) {
+  const el = $(id);
+  el.textContent = text;
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+function clearMsg(id) { $(id).className = "msg"; }
+
+// Same billing rules as takeOutVehicle() in the C++ code
+function calcBill(rec, exitMs) {
+  const secs = Math.floor((exitMs - rec.entry) / 1000);
+  let hours = Math.floor(secs / secondsPerHour());
+  if (secs % secondsPerHour() > 0) hours++;
+  if (hours === 0) hours = 1;
+  const rate = RATES[rec.type];
+  const extra = Math.max(0, hours - FREE_LIMIT);
+  const bill = extra === 0 ? hours * rate : FREE_LIMIT * rate + extra * rate * 2;
+  return { hours, rate, extra, bill };
+}
+
+// ---------- Parking lot ----------
+function renderLot() {
+  const bySlot = {};
+  parked().forEach(r => bySlot[r.slot] = r);
+  let html = "";
+  for (let i = 1; i <= TOTAL_SLOTS; i++) {
+    const r = bySlot[i];
+    html += r
+      ? `<div class="bay taken" tabindex="0" role="button" data-no="${esc(r.vehicleNo)}" aria-label="Bay ${i}, ${esc(r.vehicleNo)}"><span class="n">${i}</span><div class="plate"><span>${ICON[r.type]}</span>${esc(r.vehicleNo)}</div></div>`
+      : `<div class="bay free"><span class="n">${i}</span>free</div>`;
+  }
+  $("bays").innerHTML = html;
+  $("freeCount").textContent = TOTAL_SLOTS - parked().length;
+  $("totalCount").textContent = TOTAL_SLOTS;
+}
+function bayPick(e) {
+  const b = e.target.closest(".bay.taken");
+  if (!b || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return;
+  e.preventDefault();
+  openTab("exit");
+  $("xNo").value = b.dataset.no;
+  lookup();
+}
+$("bays").addEventListener("click", bayPick);
+$("bays").addEventListener("keydown", bayPick);
+
+// ---------- Tabs ----------
+function openTab(name) {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "tab-" + name));
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => openTab(b.dataset.tab)));
+
+// ---------- Park a vehicle ----------
+$("parkBtn").addEventListener("click", () => {
+  const name = $("pName").value.trim(), phone = $("pPhone").value.trim(), no = norm($("pNo").value);
+  if (!name || !phone || !no) return say("parkMsg", "Fill in the owner name, phone number and vehicle number.", false);
+  if (parked().length >= TOTAL_SLOTS) return say("parkMsg", "Parking is full. There are no empty bays.", false);
+  if (findParked(no)) return say("parkMsg", "This vehicle is already parked.", false);
+  const used = parked().map(r => r.slot);
+  let slot = 1; while (used.includes(slot)) slot++;
+  const rec = { ownerName: name, phone, vehicleNo: no, type: $("pType").value, entry: Date.now(), exit: 0, status: 0, fee: 0, slot };
+  records.push(rec); save(); renderAll();
+  say("parkMsg", `Parked in bay ${slot} at ${fmt(rec.entry)}.`, true);
+  ["pName", "pPhone", "pNo"].forEach(id => $(id).value = "");
+});
+
+// ---------- Take out vehicle ----------
+function lookup() {
+  pending = null; $("billBox").hidden = true;
+  const no = norm($("xNo").value);
+  if (!no) return say("exitMsg", "Enter the vehicle number.", false);
+  const rec = findParked(no);
+  if (!rec) return say("exitMsg", "No parked vehicle found with this number.", false);
+  const now = Date.now(), c = calcBill(rec, now);
+  pending = { rec, now, c };
+  clearMsg("exitMsg");
+  let rows = `<dt>Owner</dt><dd>${esc(rec.ownerName)}</dd><dt>Vehicle</dt><dd>${esc(rec.vehicleNo)} (${rec.type})</dd>
+    <dt>Entry time</dt><dd>${fmt(rec.entry)}</dd><dt>Exit time</dt><dd>${fmt(now)}</dd>
+    <dt>Hours parked</dt><dd>${c.hours}</dd><dt>Rate</dt><dd>Rs ${c.rate}/hour</dd>`;
+  if (c.extra) rows += `<dt>Extra charges</dt><dd>${c.extra} hour(s) after ${FREE_LIMIT} hours, at double rate</dd>`;
+  rows += `<dt class="tot">Total fee</dt><dd class="tot">Rs ${c.bill}</dd>`;
+  $("billList").innerHTML = rows;
+  $("xPaid").value = "";
+  $("billBox").hidden = false;
+  $("xPaid").focus();
+}
+$("lookBtn").addEventListener("click", lookup);
+$("payBtn").addEventListener("click", () => {
+  if (!pending) return;
+  const paid = parseFloat($("xPaid").value), bill = pending.c.bill;
+  if (isNaN(paid) || paid < bill) return say("exitMsg", `Amount is less than the fee. Pay the full Rs ${bill}.`, false);
+  const r = pending.rec;
+  r.exit = pending.now; r.fee = bill; r.status = 1;
+  save(); renderAll();
+  const change = paid > bill ? ` Return change: Rs ${paid - bill}.` : "";
+  say("exitMsg", `Payment received.${change} Thank you, drive safe!`, true);
+  $("billBox").hidden = true; $("xNo").value = ""; pending = null;
+});
+
+// ---------- Find my vehicle ----------
+function recordCard(r) {
+  const state = r.status === 0
+    ? `<span class="tag in">Still parked – bay ${r.slot}</span>`
+    : `<span class="tag out">Exited</span>`;
+  return `<div class="rec"><p><b>${esc(r.vehicleNo)}</b> ${ICON[r.type]} ${r.type} ${state}</p>
+    <p>Owner: ${esc(r.ownerName)} · ${esc(r.phone)}</p>
+    <p>Entry: ${fmt(r.entry)}</p>
+    ${r.status ? `<p>Exit: ${fmt(r.exit)}</p><p>Fee paid: Rs ${r.fee}</p>` : ""}</div>`;
+}
+$("findBtn").addEventListener("click", () => {
+  const no = norm($("fNo").value), out = $("findOut");
+  out.innerHTML = "";
+  if (!no) return say("findMsg", "Enter the vehicle number.", false);
+  const hits = records.filter(r => r.vehicleNo === no).reverse();
+  if (!hits.length) return say("findMsg", "Vehicle not found.", false);
+  clearMsg("findMsg");
+  out.innerHTML = hits.map(recordCard).join("");
+});
+
+// ---------- Admin ----------
+$("loginBtn").addEventListener("click", () => {
+  if ($("aPass").value !== ADMIN_PASSWORD) return say("loginMsg", "Wrong password. Access denied.", false);
+  isAdmin = true; $("aPass").value = ""; clearMsg("loginMsg"); renderAdmin();
+});
+$("aPass").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logoutBtn").addEventListener("click", () => { isAdmin = false; renderAdmin(); });
+$("vParked").addEventListener("click", () => { adminView = "parked"; renderAdmin(); });
+$("vAll").addEventListener("click", () => { adminView = "all"; renderAdmin(); });
+$("resetBtn").addEventListener("click", () => {
+  if (confirm("Delete all parking records? This cannot be undone.")) { records = []; save(); renderAll(); }
+});
+
+function renderAdmin() {
+  $("login").hidden = isAdmin; $("adminBody").hidden = !isAdmin;
+  if (!isAdmin) return;
+  const doneToday = records.filter(r => r.status === 1 && isToday(r.exit));
+  $("sCol").textContent = "Rs " + doneToday.reduce((s, r) => s + r.fee, 0);
+  $("sExit").textContent = doneToday.length;
+  $("sPark").textContent = parked().length;
+  $("sFree").textContent = TOTAL_SLOTS - parked().length;
+  $("vParked").className = "btn sm" + (adminView === "parked" ? "" : " alt");
+  $("vAll").className = "btn sm" + (adminView === "all" ? "" : " alt");
+  const list = adminView === "parked" ? parked() : records.slice().reverse();
+  if (!list.length) { $("adminTable").innerHTML = `<p class="empty">No records found.</p>`; return; }
+  $("adminTable").innerHTML = `<table><thead><tr><th>Bay</th><th>Owner</th><th>Phone</th><th>Vehicle</th><th>Type</th><th>Entry</th><th>Exit</th><th>Fee</th></tr></thead><tbody>` +
+    list.map(r => `<tr><td>${r.status ? "–" : r.slot}</td><td>${esc(r.ownerName)}</td><td>${esc(r.phone)}</td><td>${esc(r.vehicleNo)}</td><td>${r.type}</td><td>${fmt(r.entry)}</td><td>${r.status ? fmt(r.exit) : "Still parked"}</td><td>${r.status ? "Rs " + r.fee : "–"}</td></tr>`).join("") +
+    `</tbody></table>`;
+}
+
+// ---------- Test mode ----------
+$("test").checked = testMode;
+$("test").addEventListener("change", e => {
+  testMode = e.target.checked;
+  try { localStorage.setItem("parking_test", testMode ? "1" : "0"); } catch (err) {}
+  pending = null; $("billBox").hidden = true;
+});
+
+function renderAll() { renderLot(); renderAdmin(); }
+renderAll();
+</script>
+</body>
+</html>
